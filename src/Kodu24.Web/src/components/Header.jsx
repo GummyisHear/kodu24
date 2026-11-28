@@ -26,6 +26,7 @@ export default function Header() {
             Kuulutused
           </NavLink>
           <NavLink to="/map">Kaart</NavLink>
+          <NavLink to="/stats">Statistika</NavLink>
           {(user?.role === Roles.Landlord || user?.role === Roles.Admin) && (
             <>
               <NavLink to="/my-listings">Minu kuulutused</NavLink>
@@ -39,6 +40,7 @@ export default function Header() {
               </NavLink>
             </>
           )}
+          {user?.role === Roles.Admin && <NavLink to="/admin">Haldus</NavLink>}
           {user?.role === Roles.Seeker && (
             <>
               <NavLink to="/favorites">Lemmikud</NavLink>
