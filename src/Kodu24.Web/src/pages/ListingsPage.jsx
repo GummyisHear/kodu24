@@ -4,6 +4,7 @@ import { getDistricts } from '../api/districts.js'
 import { searchListings } from '../api/listings.js'
 import ListingCard from '../components/ListingCard.jsx'
 import ErrorMessage from '../components/ErrorMessage.jsx'
+import FiltersPanel from '../components/FiltersPanel.jsx'
 import ListingFilters from '../components/ListingFilters.jsx'
 import ListingGridSkeleton from '../components/ListingGridSkeleton.jsx'
 import Pagination from '../components/Pagination.jsx'
@@ -92,10 +93,11 @@ export default function ListingsPage() {
 
   return (
     <div className="listings-layout">
-      <aside>
+      {/* key: uue otsinguga sulgub paneel mobiilis ise ja tulemused jäävad nähtavale */}
+      <FiltersPanel key={query} searchParams={searchParams}>
         <ListingFilters key={query} searchParams={searchParams} districts={districts} onSearch={handleSearch} />
         <SaveSearchPanel key={query} searchParams={searchParams} districts={districts} />
-      </aside>
+      </FiltersPanel>
 
       <section>
         <div className="listings-toolbar">

@@ -106,7 +106,7 @@ export default function AdminListings() {
 
       {result && (
         <div className={loading ? 'table-scroll card is-loading' : 'table-scroll card'}>
-          <table className="table">
+          <table className="table table--wide">
             <thead>
               <tr>
                 <th scope="col">Kuulutus</th>

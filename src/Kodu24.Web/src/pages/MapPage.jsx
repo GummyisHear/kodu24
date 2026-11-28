@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router'
 import { getDistricts } from '../api/districts.js'
 import { searchAllListings } from '../api/listings.js'
 import ErrorMessage from '../components/ErrorMessage.jsx'
+import FiltersPanel from '../components/FiltersPanel.jsx'
 import ListingFilters from '../components/ListingFilters.jsx'
 import BaseMap from '../map/BaseMap.jsx'
 import FitToMarkers from '../map/FitToMarkers.jsx'
@@ -62,9 +63,10 @@ export default function MapPage() {
 
   return (
     <div className="listings-layout">
-      <aside>
+      {/* key: uue otsinguga sulgub paneel mobiilis ise ja tulemused jäävad nähtavale */}
+      <FiltersPanel key={query} searchParams={searchParams}>
         <ListingFilters key={query} searchParams={searchParams} districts={districts} onSearch={handleSearch} />
-      </aside>
+      </FiltersPanel>
 
       <section>
         <div className="listings-toolbar">
