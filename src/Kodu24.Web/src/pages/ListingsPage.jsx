@@ -3,7 +3,10 @@ import { Link, useSearchParams } from 'react-router'
 import { getDistricts } from '../api/districts.js'
 import { searchListings } from '../api/listings.js'
 import ListingCard from '../components/ListingCard.jsx'
+import ErrorMessage from '../components/ErrorMessage.jsx'
+import FiltersPanel from '../components/FiltersPanel.jsx'
 import ListingFilters from '../components/ListingFilters.jsx'
+import ListingGridSkeleton from '../components/ListingGridSkeleton.jsx'
 import Pagination from '../components/Pagination.jsx'
 import SaveSearchPanel from '../components/SaveSearchPanel.jsx'
 import { formatListingCount } from '../utils/format.js'
@@ -30,9 +33,13 @@ export default function ListingsPage() {
   const [districts, setDistricts] = useState([])
   // Viimane API vastus ja päring, millele see kuulub. Kui aadressiriba päring
   // erineb vastuse omast, on uus päring pooleli ("loading").
-  const [response, setResponse] = useState({ query: null, result: null, error: '' })
-  const loading = response.query !== query
-  const { result, error } = response
+  // attempt kasvab nupuga "Proovi uuesti": sama päring tehakse siis uuesti.
+  const [attempt, setAttempt] = useState(0)
+  const requestKey = `${query}#${attempt}`
+  const [response, setResponse] = useState({ key: null, result: null, error: '' })
+  const loading = response.key !== requestKey
+  const { result } = response
+  const error = loading ? '' : response.error
 
   useEffect(() => {
     // Linnaosad on ainult filtri jaoks; kui need ei lae, töötab otsing ikka.
@@ -46,18 +53,18 @@ export default function ListingsPage() {
     let cancelled = false
     searchListings(Object.fromEntries(new URLSearchParams(query)))
       .then((data) => {
-        if (!cancelled) setResponse({ query, result: data, error: '' })
+        if (!cancelled) setResponse({ key: requestKey, result: data, error: '' })
       })
       .catch((err) => {
         if (cancelled) return
         // 400 korral (nt käsitsi muudetud URL) näitame esimest väljaviga.
         const message = Object.values(err.fieldErrors ?? {})[0] ?? err.message
-        setResponse({ query, result: null, error: message })
+        setResponse({ key: requestKey, result: null, error: message })
       })
     return () => {
       cancelled = true
     }
-  }, [query])
+  }, [query, requestKey])
 
   /** Muudab aadressiriba parameetreid; tühjad väärtused eemaldatakse. */
   function updateParams(changes) {
@@ -86,10 +93,11 @@ export default function ListingsPage() {
 
   return (
     <div className="listings-layout">
-      <aside>
+      {/* key: uue otsinguga sulgub paneel mobiilis ise ja tulemused jäävad nähtavale */}
+      <FiltersPanel key={query} searchParams={searchParams}>
         <ListingFilters key={query} searchParams={searchParams} districts={districts} onSearch={handleSearch} />
         <SaveSearchPanel key={query} searchParams={searchParams} districts={districts} />
-      </aside>
+      </FiltersPanel>
 
       <section>
         <div className="listings-toolbar">
@@ -115,13 +123,9 @@ export default function ListingsPage() {
           </Link>
         </div>
 
-        {error && (
-          <p className="alert" role="alert">
-            {error}
-          </p>
-        )}
+        <ErrorMessage message={error} onRetry={() => setAttempt((a) => a + 1)} />
 
-        {loading && !result && <p className="muted">Laen kuulutusi…</p>}
+        {loading && !result && <ListingGridSkeleton />}
 
         {result && result.items.length === 0 && (
           <div className="card empty-state">

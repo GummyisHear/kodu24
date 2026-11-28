@@ -3,6 +3,8 @@ import { Marker, Popup } from 'react-leaflet'
 import { Link, useSearchParams } from 'react-router'
 import { getDistricts } from '../api/districts.js'
 import { searchAllListings } from '../api/listings.js'
+import ErrorMessage from '../components/ErrorMessage.jsx'
+import FiltersPanel from '../components/FiltersPanel.jsx'
 import ListingFilters from '../components/ListingFilters.jsx'
 import BaseMap from '../map/BaseMap.jsx'
 import FitToMarkers from '../map/FitToMarkers.jsx'
@@ -23,9 +25,12 @@ export default function MapPage() {
 
   const [districts, setDistricts] = useState([])
   // Sama muster mis ListingsPage'il: vastus koos päringuga, millele see kuulub.
-  const [response, setResponse] = useState({ query: null, result: null, error: '' })
-  const loading = response.query !== query
-  const { result, error } = response
+  const [attempt, setAttempt] = useState(0) // "Proovi uuesti" teeb sama päringu uuesti
+  const requestKey = `${query}#${attempt}`
+  const [response, setResponse] = useState({ key: null, result: null, error: '' })
+  const loading = response.key !== requestKey
+  const { result } = response
+  const error = loading ? '' : response.error
 
   useEffect(() => {
     getDistricts()
@@ -36,16 +41,16 @@ export default function MapPage() {
   useEffect(() => {
     let cancelled = false
     searchAllListings(Object.fromEntries(new URLSearchParams(query)))
-      .then((data) => !cancelled && setResponse({ query, result: data, error: '' }))
+      .then((data) => !cancelled && setResponse({ key: requestKey, result: data, error: '' }))
       .catch((err) => {
         if (cancelled) return
         const message = Object.values(err.fieldErrors ?? {})[0] ?? err.message
-        setResponse({ query, result: null, error: message })
+        setResponse({ key: requestKey, result: null, error: message })
       })
     return () => {
       cancelled = true
     }
-  }, [query])
+  }, [query, requestKey])
 
   function handleSearch(filters) {
     const next = new URLSearchParams()
@@ -58,9 +63,10 @@ export default function MapPage() {
 
   return (
     <div className="listings-layout">
-      <aside>
+      {/* key: uue otsinguga sulgub paneel mobiilis ise ja tulemused jäävad nähtavale */}
+      <FiltersPanel key={query} searchParams={searchParams}>
         <ListingFilters key={query} searchParams={searchParams} districts={districts} onSearch={handleSearch} />
-      </aside>
+      </FiltersPanel>
 
       <section>
         <div className="listings-toolbar">
@@ -74,11 +80,7 @@ export default function MapPage() {
           </Link>
         </div>
 
-        {error && (
-          <p className="alert" role="alert">
-            {error}
-          </p>
-        )}
+        <ErrorMessage message={error} onRetry={() => setAttempt((a) => a + 1)} />
 
         <BaseMap className="map--large">
           {items.map((listing) => (

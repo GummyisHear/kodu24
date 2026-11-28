@@ -3,6 +3,8 @@ import { Link } from 'react-router'
 import { getInquiries, markInquiryRead } from '../api/inquiries.js'
 import { Roles } from '../auth/roles.js'
 import { useAuth } from '../auth/useAuth.js'
+import ErrorMessage from '../components/ErrorMessage.jsx'
+import Loading from '../components/Loading.jsx'
 import { useInquirySocket } from '../realtime/useInquirySocket.js'
 
 const STATUS_TEXT = {
@@ -22,6 +24,7 @@ export default function InquiriesPage() {
   const { user } = useAuth()
   const [inquiries, setInquiries] = useState(null)
   const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0) // kasvab nupuga "Proovi uuesti"
   const [onlyUnread, setOnlyUnread] = useState(false)
   // Selle lehe avamise järel saabunud päringud (esile tõstetud).
   const [freshIds, setFreshIds] = useState(() => new Set())
@@ -36,7 +39,7 @@ export default function InquiriesPage() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [attempt])
 
   // Päises olev "uute päringute" märk kustub, kui leht on avatud.
   useEffect(() => {
@@ -71,6 +74,11 @@ export default function InquiriesPage() {
     }
   }, [status])
 
+  function retry() {
+    setError('')
+    setAttempt((a) => a + 1)
+  }
+
   async function handleMarkRead(inquiry) {
     setError('')
     try {
@@ -99,13 +107,10 @@ export default function InquiriesPage() {
         </p>
       </div>
 
-      {error && (
-        <p className="alert" role="alert">
-          {error}
-        </p>
-      )}
+      {/* "Proovi uuesti" ainult siis, kui nimekiri jäi laadimata (mitte loetuks märkimise vea korral). */}
+      <ErrorMessage message={error} onRetry={inquiries ? undefined : retry} />
 
-      {!inquiries && !error && <p className="muted">Laen päringuid…</p>}
+      {!inquiries && !error && <Loading text="Laen päringuid…" />}
 
       {inquiries && (
         <div className="tabs" role="group" aria-label="Näita">

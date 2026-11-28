@@ -3,6 +3,8 @@ import { Link } from 'react-router'
 import { getAdminListings, restoreListing } from '../../api/admin.js'
 import { deleteListing } from '../../api/listings.js'
 import { formatDate, formatPrice } from '../../utils/format.js'
+import ErrorMessage from '../ErrorMessage.jsx'
+import Loading from '../Loading.jsx'
 import Pagination from '../Pagination.jsx'
 import { useAdminQuery } from './useAdminQuery.js'
 
@@ -98,16 +100,13 @@ export default function AdminListings() {
           {notice}
         </p>
       )}
-      {(error || actionError) && (
-        <p className="alert" role="alert">
-          {error || actionError}
-        </p>
-      )}
-      {!result && loading && <p className="muted">Laen kuulutusi…</p>}
+      <ErrorMessage message={error} onRetry={reload} />
+      <ErrorMessage message={actionError} />
+      {!result && loading && <Loading text="Laen kuulutusi…" />}
 
       {result && (
         <div className={loading ? 'table-scroll card is-loading' : 'table-scroll card'}>
-          <table className="table">
+          <table className="table table--wide">
             <thead>
               <tr>
                 <th scope="col">Kuulutus</th>

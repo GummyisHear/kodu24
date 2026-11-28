@@ -1529,3 +1529,274 @@ a {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* Laadimine, vead ja kohatäitjad (#30) */
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 1rem 0;
+  color: var(--color-muted);
+}
+
+.loading__spinner {
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 3px solid var(--color-border);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.alert--block {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+}
+
+.alert__retry {
+  padding: 0.35rem 0.9rem;
+}
+
+.skeleton {
+  background: linear-gradient(90deg, var(--color-border) 25%, #efede7 50%, var(--color-border) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.skeleton-card:hover {
+  box-shadow: var(--shadow);
+}
+
+.skeleton--line {
+  height: 0.9rem;
+  margin-bottom: 0.6rem;
+  border-radius: 4px;
+}
+
+.skeleton--short {
+  width: 40%;
+  height: 1.2rem;
+}
+
+.skeleton--medium {
+  width: 65%;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading__spinner,
+  .skeleton {
+    animation-duration: 3s;
+  }
+}
+
+/* Responsiivsus (#30): päise menüü ja kitsa ekraani parandused */
+.header__menu {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.header__toggle {
+  position: relative;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-card);
+  color: var(--color-text);
+  font-size: 1.35rem;
+  cursor: pointer;
+}
+
+.header__toggle:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Uue päringu märk suletud menüü nupul */
+.header__toggle-dot {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+@media (max-width: 960px) {
+  .header__toggle {
+    display: inline-flex;
+  }
+
+  .header__menu {
+    display: none;
+    flex-basis: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding-bottom: 1rem;
+  }
+
+  .header__menu--open {
+    display: flex;
+  }
+
+  .header__nav {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .header__nav a {
+    padding: 0.75rem 0.25rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .header__user {
+    justify-content: space-between;
+    padding-top: 0.75rem;
+  }
+}
+
+/* Ruudustiku veerg võib minna kitsamaks kui sisu (kaart, tabel), muidu tekib külgkerimine. */
+.listings-layout > * {
+  min-width: 0;
+}
+
+.section-header {
+  flex-wrap: wrap;
+}
+
+.tabs {
+  flex-wrap: wrap;
+}
+
+/* Laiad (halduse) tabelid keritakse oma kastis, mitte kogu lehte. */
+.table--wide {
+  min-width: 560px;
+}
+
+@media (max-width: 600px) {
+  .main {
+    padding-block: 1.25rem;
+  }
+
+  .hero {
+    padding-block: 1.5rem;
+  }
+
+  h1 {
+    font-size: 1.6rem;
+  }
+
+  .hero__search {
+    flex-direction: column;
+  }
+
+  .admin-toolbar__field {
+    flex: 1 1 100%;
+  }
+
+  .admin-toolbar__field input {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .admin-toolbar__count {
+    margin-left: 0;
+  }
+
+  .map--large {
+    height: 60vh;
+  }
+
+  .toast {
+    left: 1rem;
+    max-width: none;
+  }
+
+  .listings-toolbar__sort {
+    flex: 1 1 100%;
+  }
+
+  .listings-toolbar__sort select {
+    flex: 1;
+  }
+}
+
+/* Filtrite paneel: kitsal ekraanil nupu taga */
+.filters-panel__toggle {
+  display: none;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+@media (max-width: 760px) {
+  .filters-panel__toggle {
+    display: inline-flex;
+  }
+
+  .filters-panel__content {
+    display: none;
+    margin-top: 0.75rem;
+  }
+
+  .filters-panel--open .filters-panel__content {
+    display: block;
+  }
+}
+
+@media (max-width: 600px) {
+  /* Numbrikaardid kaks kõrvuti, mitte igaüks eraldi real */
+  .stat-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .stat-tile {
+    padding: 0.75rem 1rem;
+  }
+
+  .stat-tile__value {
+    font-size: 1.25rem;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 600px) {
+  .table th,
+  .table td {
+    padding: 0.5rem 0.4rem;
+  }
+
+  .stats__chart,
+  .stats__table {
+    padding: 1rem;
+  }
+}

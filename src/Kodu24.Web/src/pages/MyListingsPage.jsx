@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { getMyListings } from '../api/listings.js'
+import ErrorMessage from '../components/ErrorMessage.jsx'
+import Loading from '../components/Loading.jsx'
 import { formatArea, formatDate, formatListingCount, formatPrice, formatRooms, imageUrl } from '../utils/format.js'
 
 /** /my-listings: üürileandja enda kuulutused. Ligipääs: üürileandja ja admin (vt App.jsx). */
 export default function MyListingsPage() {
   const [listings, setListings] = useState(null)
   const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0) // kasvab nupuga "Proovi uuesti"
   // "Praegune aeg" võetakse üks kord, et renderdamine oleks puhas (sama tulemus iga kord).
   const [now] = useState(() => Date.now())
 
@@ -18,7 +21,12 @@ export default function MyListingsPage() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [attempt])
+
+  function retry() {
+    setError('')
+    setAttempt((a) => a + 1)
+  }
 
   return (
     <div className="my-listings">
@@ -32,13 +40,9 @@ export default function MyListingsPage() {
         </Link>
       </div>
 
-      {error && (
-        <p className="alert" role="alert">
-          {error}
-        </p>
-      )}
+      <ErrorMessage message={error} onRetry={retry} />
 
-      {!listings && !error && <p className="muted">Laen kuulutusi…</p>}
+      {!listings && !error && <Loading text="Laen kuulutusi…" />}
 
       {listings?.length === 0 && (
         <div className="card empty-state">
