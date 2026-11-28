@@ -1,16 +1,25 @@
-# React + Vite
+# Kodu24.Web
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19 + Vite client for Kodu24. See the [main README](../../README.md) for the full project.
 
-Currently, two official plugins are available:
+```bash
+npm install
+npm run dev      # http://localhost:5173 (the API must run on http://localhost:5134)
+npm run lint     # Oxlint
+npm run build    # production build into dist/
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+The API address is set in `.env.development` (`VITE_API_URL`).
 
-## React Compiler
+## Structure
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+| Folder | Contents |
+|---|---|
+| `src/api/` | API calls; `client.js` adds the JWT and turns ProblemDetails errors into `ApiError` |
+| `src/auth/` | Login state (`AuthProvider`, `useAuth`), token storage, role names |
+| `src/favorites/` | Favorite listing ids shared across pages |
+| `src/realtime/` | WebSocket connection for live inquiries (landlords and admins) |
+| `src/map/` | Leaflet map pieces (OpenStreetMap tiles, markers, location picker) |
+| `src/components/` | Shared UI components |
+| `src/pages/` | One component per route (see `App.jsx`) |
+| `src/utils/` | Formatting (Estonian locale) and client-side validation that mirrors the API rules |
