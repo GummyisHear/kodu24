@@ -6,6 +6,7 @@ import { Roles } from '../auth/roles.js'
 import { useAuth } from '../auth/useAuth.js'
 import ImageManager from '../components/ImageManager.jsx'
 import ListingForm from '../components/ListingForm.jsx'
+import Loading from '../components/Loading.jsx'
 
 /** /my-listings/new ja /my-listings/:id/edit. Ligipääs: üürileandja ja admin (vt App.jsx). */
 export default function ListingFormPage() {
@@ -72,7 +73,7 @@ function EditListing({ id, districts }) {
     }
   }, [id])
 
-  if (loading) return <p className="muted">Laen kuulutust…</p>
+  if (loading) return <Loading text="Laen kuulutust…" />
   if (error) {
     return (
       <section className="hero">

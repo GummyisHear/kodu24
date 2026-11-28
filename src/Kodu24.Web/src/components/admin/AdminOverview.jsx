@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
 import { getAdminStats } from '../../api/admin.js'
 import { roleLabels } from '../../auth/roles.js'
+import ErrorMessage from '../ErrorMessage.jsx'
+import Loading from '../Loading.jsx'
 
 /** Halduse avaleht: portaali arvud (GET /api/admin/stats). */
 export default function AdminOverview() {
   const [stats, setStats] = useState(null)
   const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0) // kasvab nupuga "Proovi uuesti"
 
   useEffect(() => {
     let cancelled = false
@@ -15,16 +18,15 @@ export default function AdminOverview() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [attempt])
 
-  if (error) {
-    return (
-      <p className="alert" role="alert">
-        {error}
-      </p>
-    )
+  function retry() {
+    setError('')
+    setAttempt((a) => a + 1)
   }
-  if (!stats) return <p className="muted">Laen ülevaadet…</p>
+
+  if (error) return <ErrorMessage message={error} onRetry={retry} />
+  if (!stats) return <Loading text="Laen ülevaadet…" />
 
   const totalUsers = Object.values(stats.usersByRole).reduce((sum, n) => sum + n, 0)
 

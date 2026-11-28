@@ -1529,3 +1529,81 @@ a {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* Laadimine, vead ja kohatäitjad (#30) */
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 1rem 0;
+  color: var(--color-muted);
+}
+
+.loading__spinner {
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 3px solid var(--color-border);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.alert--block {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+}
+
+.alert__retry {
+  padding: 0.35rem 0.9rem;
+}
+
+.skeleton {
+  background: linear-gradient(90deg, var(--color-border) 25%, #efede7 50%, var(--color-border) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.skeleton-card:hover {
+  box-shadow: var(--shadow);
+}
+
+.skeleton--line {
+  height: 0.9rem;
+  margin-bottom: 0.6rem;
+  border-radius: 4px;
+}
+
+.skeleton--short {
+  width: 40%;
+  height: 1.2rem;
+}
+
+.skeleton--medium {
+  width: 65%;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading__spinner,
+  .skeleton {
+    animation-duration: 3s;
+  }
+}

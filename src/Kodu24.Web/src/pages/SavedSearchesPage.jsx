@@ -3,6 +3,8 @@ import { Link } from 'react-router'
 import { getDistricts } from '../api/districts.js'
 import { getNotifications, markNotificationRead } from '../api/notifications.js'
 import { createSavedSearch, deleteSavedSearch, getSavedSearches, updateSavedSearch } from '../api/savedSearches.js'
+import ErrorMessage from '../components/ErrorMessage.jsx'
+import Loading from '../components/Loading.jsx'
 import SavedSearchForm from '../components/SavedSearchForm.jsx'
 import { formatDate } from '../utils/format.js'
 import { describeSearch, listingsUrl, toSavedSearchForm } from '../utils/savedSearch.js'
@@ -18,6 +20,7 @@ export default function SavedSearchesPage() {
   const [notifications, setNotifications] = useState(null)
   const [districts, setDistricts] = useState([])
   const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0) // kasvab nupuga "Proovi uuesti"
   // null = vorm kinni, 'new' = uue otsingu vorm, number = selle otsingu muutmine
   const [editing, setEditing] = useState(null)
 
@@ -37,7 +40,12 @@ export default function SavedSearchesPage() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [attempt])
+
+  function retry() {
+    setError('')
+    setAttempt((a) => a + 1)
+  }
 
   async function handleCreate(request) {
     const created = await createSavedSearch(request)
@@ -70,25 +78,15 @@ export default function SavedSearchesPage() {
     markNotificationRead(notification.id).catch(() => {})
   }
 
-  if (error && !searches) {
-    return (
-      <p className="alert" role="alert">
-        {error}
-      </p>
-    )
-  }
-  if (!searches) return <p className="muted">Laen otsinguid…</p>
+  if (error && !searches) return <ErrorMessage message={error} onRetry={retry} />
+  if (!searches) return <Loading text="Laen otsinguid…" />
 
   const searchNames = Object.fromEntries(searches.map((s) => [s.id, s.name]))
   const unreadCount = notifications.filter((n) => !n.isRead).length
 
   return (
     <div className="saved-searches">
-      {error && (
-        <p className="alert" role="alert">
-          {error}
-        </p>
-      )}
+      <ErrorMessage message={error} />
 
       <section>
         <div className="section-header">

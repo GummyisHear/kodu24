@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { getDistrictStats } from '../api/districts.js'
+import ErrorMessage from '../components/ErrorMessage.jsx'
+import Loading from '../components/Loading.jsx'
 import { formatListingCount, formatPrice, formatPricePerM2 } from '../utils/format.js'
 
 /** Link kuulutuste nimekirja: selle linnaosa kuulutused, soodsaim €/m² eespool. */
@@ -13,6 +15,7 @@ const districtListingsUrl = (districtId) => `/listings?district=${districtId}&so
 export default function StatsPage() {
   const [stats, setStats] = useState(null)
   const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0) // kasvab nupuga "Proovi uuesti"
 
   useEffect(() => {
     let cancelled = false
@@ -22,16 +25,15 @@ export default function StatsPage() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [attempt])
 
-  if (error) {
-    return (
-      <p className="alert" role="alert">
-        {error}
-      </p>
-    )
+  function retry() {
+    setError('')
+    setAttempt((a) => a + 1)
   }
-  if (!stats) return <p className="muted">Laen statistikat…</p>
+
+  if (error) return <ErrorMessage message={error} onRetry={retry} />
+  if (!stats) return <Loading text="Laen statistikat…" />
 
   // API annab linnaosad juba kalleimast odavaimani; kuulutusteta linnaosad on lõpus.
   const withData = stats.filter((d) => d.averagePricePerM2 !== null)

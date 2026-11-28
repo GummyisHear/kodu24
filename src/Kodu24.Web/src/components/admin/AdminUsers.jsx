@@ -3,6 +3,8 @@ import { changeUserRole, getAdminUsers } from '../../api/admin.js'
 import { roleLabels, Roles } from '../../auth/roles.js'
 import { useAuth } from '../../auth/useAuth.js'
 import { formatDate } from '../../utils/format.js'
+import ErrorMessage from '../ErrorMessage.jsx'
+import Loading from '../Loading.jsx'
 import Pagination from '../Pagination.jsx'
 import { useAdminQuery } from './useAdminQuery.js'
 
@@ -73,12 +75,9 @@ export default function AdminUsers() {
           {notice}
         </p>
       )}
-      {(error || actionError) && (
-        <p className="alert" role="alert">
-          {error || actionError}
-        </p>
-      )}
-      {!result && loading && <p className="muted">Laen kasutajaid…</p>}
+      <ErrorMessage message={error} onRetry={reload} />
+      <ErrorMessage message={actionError} />
+      {!result && loading && <Loading text="Laen kasutajaid…" />}
 
       {result && (
         <div className={loading ? 'table-scroll card is-loading' : 'table-scroll card'}>

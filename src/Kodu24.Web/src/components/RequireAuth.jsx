@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from 'react-router'
 import { useAuth } from '../auth/useAuth.js'
+import Loading from './Loading.jsx'
 
 /**
  * Kaitseb lehte: külaline suunatakse sisselogimisele (ja pärast tagasi),
@@ -10,7 +11,7 @@ export default function RequireAuth({ roles, children }) {
   const { user, loading } = useAuth()
   const location = useLocation()
 
-  if (loading) return <p className="muted">Laen…</p>
+  if (loading) return <Loading />
   if (!user) return <Navigate to="/login" replace state={{ from: location }} />
   if (roles && !roles.includes(user.role)) {
     return (

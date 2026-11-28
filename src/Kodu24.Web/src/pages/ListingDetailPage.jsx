@@ -6,6 +6,7 @@ import { useAuth } from '../auth/useAuth.js'
 import FavoriteButton from '../components/FavoriteButton.jsx'
 import ImageGallery from '../components/ImageGallery.jsx'
 import InquiryForm from '../components/InquiryForm.jsx'
+import Loading from '../components/Loading.jsx'
 import LocationMap from '../map/LocationMap.jsx'
 import { formatArea, formatDate, formatPrice, formatPricePerM2, formatRooms } from '../utils/format.js'
 
@@ -16,23 +17,25 @@ export default function ListingDetailPage() {
   const { user } = useAuth()
 
   // Vastus koos ID-ga, millele see kuulub (sama muster mis ListingsPage'il).
-  const [response, setResponse] = useState({ id: null, listing: null, error: null })
-  const loading = response.id !== id
+  const [attempt, setAttempt] = useState(0) // "Proovi uuesti" laeb sama kuulutuse uuesti
+  const requestKey = `${id}#${attempt}`
+  const [response, setResponse] = useState({ key: null, listing: null, error: null })
+  const loading = response.key !== requestKey
   const { listing, error } = response
 
   useEffect(() => {
     let cancelled = false
     getListing(id)
       .then((data) => {
-        if (!cancelled) setResponse({ id, listing: data, error: null })
+        if (!cancelled) setResponse({ key: requestKey, listing: data, error: null })
       })
       .catch((err) => {
-        if (!cancelled) setResponse({ id, listing: null, error: err })
+        if (!cancelled) setResponse({ key: requestKey, listing: null, error: err })
       })
     return () => {
       cancelled = true
     }
-  }, [id])
+  }, [id, requestKey])
 
   // Kui kasutaja tuli nimekirjast, viib "Tagasi" samale lehele samade filtritega.
   function handleBack() {
@@ -40,7 +43,7 @@ export default function ListingDetailPage() {
     else navigate('/listings')
   }
 
-  if (loading) return <p className="muted">Laen kuulutust…</p>
+  if (loading) return <Loading text="Laen kuulutust…" />
 
   if (error) {
     const notFound = error.status === 404
@@ -48,9 +51,16 @@ export default function ListingDetailPage() {
       <section className="hero">
         <h1>{notFound ? 'Kuulutust ei leitud' : 'Kuulutuse laadimine ebaõnnestus'}</h1>
         <p>{notFound ? 'Kuulutus on eemaldatud või aegunud.' : error.message}</p>
-        <Link to="/listings" className="button">
-          Kõik kuulutused
-        </Link>
+        <div className="hero__actions">
+          {!notFound && (
+            <button type="button" className="button" onClick={() => setAttempt((a) => a + 1)}>
+              Proovi uuesti
+            </button>
+          )}
+          <Link to="/listings" className={notFound ? 'button' : 'button button--secondary'}>
+            Kõik kuulutused
+          </Link>
+        </div>
       </section>
     )
   }

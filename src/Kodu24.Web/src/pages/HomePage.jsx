@@ -4,6 +4,7 @@ import { searchListings } from '../api/listings.js'
 import { toQueryString } from '../api/client.js'
 import { useAuth } from '../auth/useAuth.js'
 import ListingCard from '../components/ListingCard.jsx'
+import ListingGridSkeleton from '../components/ListingGridSkeleton.jsx'
 
 const LATEST_COUNT = 6
 
@@ -52,17 +53,21 @@ export default function HomePage() {
         )}
       </section>
 
-      {latest && latest.length > 0 && (
+      {(latest === null || latest.length > 0) && (
         <section>
           <div className="section-header">
             <h2>Viimased kuulutused</h2>
             <Link to="/listings">Kõik kuulutused →</Link>
           </div>
-          <div className="listing-grid">
-            {latest.map((listing) => (
-              <ListingCard key={listing.id} listing={listing} />
-            ))}
-          </div>
+          {latest === null ? (
+            <ListingGridSkeleton count={LATEST_COUNT} />
+          ) : (
+            <div className="listing-grid">
+              {latest.map((listing) => (
+                <ListingCard key={listing.id} listing={listing} />
+              ))}
+            </div>
+          )}
         </section>
       )}
     </>

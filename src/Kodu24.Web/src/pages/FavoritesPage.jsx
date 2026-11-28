@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { getFavorites } from '../api/favorites.js'
+import ErrorMessage from '../components/ErrorMessage.jsx'
+import Loading from '../components/Loading.jsx'
 import ListingCard from '../components/ListingCard.jsx'
 import { useFavorites } from '../favorites/useFavorites.js'
 import { formatListingCount } from '../utils/format.js'
@@ -9,6 +11,7 @@ import { formatListingCount } from '../utils/format.js'
 export default function FavoritesPage() {
   const [favorites, setFavorites] = useState(null)
   const [error, setError] = useState('')
+  const [attempt, setAttempt] = useState(0) // kasvab nupuga "Proovi uuesti"
   const { ready, isFavorite } = useFavorites()
 
   useEffect(() => {
@@ -19,7 +22,12 @@ export default function FavoritesPage() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [attempt])
+
+  function retry() {
+    setError('')
+    setAttempt((a) => a + 1)
+  }
 
   // Südamest eemaldatud kuulutus kaob lehelt kohe; nimekirja uuesti ei laeta.
   const visible = ready ? favorites?.filter((f) => isFavorite(f.listingId)) : favorites
@@ -33,13 +41,9 @@ export default function FavoritesPage() {
         </div>
       </div>
 
-      {error && (
-        <p className="alert" role="alert">
-          {error}
-        </p>
-      )}
+      <ErrorMessage message={error} onRetry={retry} />
 
-      {!favorites && !error && <p className="muted">Laen lemmikuid…</p>}
+      {!favorites && !error && <Loading text="Laen lemmikuid…" />}
 
       {visible?.length === 0 && (
         <div className="card empty-state">
