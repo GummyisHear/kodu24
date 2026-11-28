@@ -15,6 +15,7 @@ import MyListingsPage from './pages/MyListingsPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 import RegisterPage from './pages/RegisterPage.jsx'
 import SavedSearchesPage from './pages/SavedSearchesPage.jsx'
+import StatsPage from './pages/StatsPage.jsx'
 
 const LANDLORD_ROLES = [Roles.Landlord, Roles.Admin]
 const SEEKER_ROLES = [Roles.Seeker]
@@ -28,6 +29,7 @@ export default function App() {
         <Route path="listings" element={<ListingsPage />} />
         <Route path="listings/:id" element={<ListingDetailPage />} />
         <Route path="map" element={<MapPage />} />
+        <Route path="stats" element={<StatsPage />} />
         <Route
           path="favorites"
           element={
