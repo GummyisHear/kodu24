@@ -4,6 +4,7 @@ import GuestOnly from './components/GuestOnly.jsx'
 import Layout from './components/Layout.jsx'
 import RequireAuth from './components/RequireAuth.jsx'
 import HomePage from './pages/HomePage.jsx'
+import AdminPage from './pages/AdminPage.jsx'
 import FavoritesPage from './pages/FavoritesPage.jsx'
 import InquiriesPage from './pages/InquiriesPage.jsx'
 import ListingDetailPage from './pages/ListingDetailPage.jsx'
@@ -19,6 +20,7 @@ import StatsPage from './pages/StatsPage.jsx'
 
 const LANDLORD_ROLES = [Roles.Landlord, Roles.Admin]
 const SEEKER_ROLES = [Roles.Seeker]
+const ADMIN_ROLES = [Roles.Admin]
 
 // Lehtede skeem: docs/disain.md
 export default function App() {
@@ -75,6 +77,14 @@ export default function App() {
           element={
             <RequireAuth roles={LANDLORD_ROLES}>
               <ListingFormPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="admin"
+          element={
+            <RequireAuth roles={ADMIN_ROLES}>
+              <AdminPage />
             </RequireAuth>
           }
         />

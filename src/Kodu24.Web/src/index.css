@@ -1437,3 +1437,95 @@ a {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+/* Halduse paneel */
+.admin > h1 {
+  margin-bottom: 1rem;
+}
+
+.admin-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.admin-overview h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
+}
+
+.admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.admin-toolbar__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.admin-toolbar__field input,
+.admin-toolbar__field select,
+.table select {
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-card);
+  font: inherit;
+  font-weight: 400;
+}
+
+.admin-toolbar__field input {
+  min-width: 240px;
+}
+
+.admin-toolbar__count {
+  margin-left: auto;
+  align-self: center;
+}
+
+.table-scroll.card {
+  margin-bottom: 1rem;
+}
+
+.is-loading {
+  opacity: 0.6;
+  transition: opacity 0.15s;
+}
+
+.table__sub {
+  display: block;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+.table__row--muted th,
+.table__row--muted td {
+  color: var(--color-muted);
+}
+
+.table__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  white-space: nowrap;
+}
+
+.table__actions .button {
+  padding: 0.35rem 0.75rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

@@ -40,6 +40,7 @@ export default function Header() {
               </NavLink>
             </>
           )}
+          {user?.role === Roles.Admin && <NavLink to="/admin">Haldus</NavLink>}
           {user?.role === Roles.Seeker && (
             <>
               <NavLink to="/favorites">Lemmikud</NavLink>
