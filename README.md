@@ -171,7 +171,7 @@ Access rules per role are listed in [docs/rollid.md](docs/rollid.md).
 dotnet test
 ```
 
-130+ unit tests: services with Moq, repositories against in-memory SQLite, the Worker job and its HTTP client,
+160+ unit tests: services with Moq, repositories against in-memory SQLite, the Worker job and its HTTP client,
 and the WebSocket hub over real connections using `TestServer`.
 
 Frontend checks:
