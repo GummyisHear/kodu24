@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation } from 'react-router'
+import { Link } from 'react-router'
 import { useInquirySocket } from '../realtime/useInquirySocket.js'
 
 const VISIBLE_MS = 8000
 
 /**
  * Väike teade ekraani nurgas, kui üürileandjale saabub päring (ükskõik millisel lehel).
- * Päringute lehel teadet ei näidata, sest seal ilmub päring kohe nimekirja.
+ * Päringute lehel Layout seda komponenti ei renderda: seal ilmub päring kohe nimekirja ja
+ * lehelt lahkudes ei tule juba nähtud päringu teadet uuesti ette.
  */
 export default function InquiryToast() {
   const { subscribe } = useInquirySocket()
-  const location = useLocation()
   const [inquiry, setInquiry] = useState(null)
 
   useEffect(() => subscribe(setInquiry), [subscribe])
@@ -22,7 +22,7 @@ export default function InquiryToast() {
     return () => clearTimeout(timer)
   }, [inquiry])
 
-  if (!inquiry || location.pathname === '/inquiries') return null
+  if (!inquiry) return null
 
   return (
     <div className="toast" role="status">

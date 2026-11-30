@@ -62,6 +62,30 @@ public class AdminRepositoryTests : IDisposable
         Assert.Equal(1, Assert.Single(landlords).ActiveListingCount);
     }
 
+    [Theory]
+    [InlineData("tamm", 1)]
+    [InlineData("liis@", 1)]
+    [InlineData("kodu24", 2)]
+    [InlineData("%", 0)] // metamärki otsitakse tavalise märgina, mitte "kõik kasutajad"
+    [InlineData("_", 0)]
+    public async Task SearchUsersAsync_SearchesNameAndEmail_AndEscapesWildcards(string search, int expected)
+    {
+        var (_, total) = await _repo.SearchUsersAsync(new AdminUserQueryDto { Search = search });
+
+        Assert.Equal(expected, total);
+    }
+
+    [Theory]
+    [InlineData("kustutatud", 1)]
+    [InlineData("mari@", 2)]
+    [InlineData("%", 0)]
+    public async Task SearchListingsAsync_SearchesTitleAndLandlordEmail_AndEscapesWildcards(string search, int expected)
+    {
+        var (_, total) = await _repo.SearchListingsAsync(new AdminListingQueryDto { Search = search });
+
+        Assert.Equal(expected, total);
+    }
+
     [Fact]
     public async Task GetStatsAsync_CountsActiveAndDeletedListingsSeparately()
     {

@@ -99,7 +99,7 @@ function EditListing({ id, districts }) {
   }
 
   async function handleDelete() {
-    if (!window.confirm('Kas kustutada kuulutus? Seda ei saa tagasi võtta.')) return
+    if (!window.confirm('Kas kustutada kuulutus? Taastada saab seda ainult admin.')) return
     setDeleting(true)
     setDeleteError('')
     try {
@@ -128,7 +128,7 @@ function EditListing({ id, districts }) {
 
       <section className="card form-section danger-zone">
         <h2>Kustuta kuulutus</h2>
-        <p className="muted">Kuulutus kaob otsingust ja seda ei saa enam muuta.</p>
+        <p className="muted">Kuulutus kaob otsingust. Taastada saab seda ainult admin.</p>
         {deleteError && (
           <p className="alert" role="alert">
             {deleteError}

@@ -66,6 +66,30 @@ public class Kodu24ApiClientTests
     }
 
     [Fact]
+    public async Task WrongServicePassword_ThrowsClearError_AndSendsNothingElse()
+    {
+        var handler = new FakeHandler(_ => new HttpResponseMessage(HttpStatusCode.Unauthorized));
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            CreateClient(handler).ExpireListingsAsync(CancellationToken.None));
+
+        Assert.Contains("Api:ServicePassword", ex.Message);
+        Assert.Single(handler.Requests);
+    }
+
+    [Fact]
+    public async Task ApiError_ThrowsWithStatusAndResponseBody()
+    {
+        var handler = new FakeHandler(Login("t"), _ => Json("{\"title\":\"Viga\"}", HttpStatusCode.InternalServerError));
+
+        var ex = await Assert.ThrowsAsync<HttpRequestException>(() =>
+            CreateClient(handler).MarkNotifiedAsync(1, DateTime.UtcNow, CancellationToken.None));
+
+        Assert.Equal(HttpStatusCode.InternalServerError, ex.StatusCode);
+        Assert.Contains("Viga", ex.Message);
+    }
+
+    [Fact]
     public void BuildListingsUrl_UsesApiQueryNames_AndSkipsEmptyFilters()
     {
         var search = new SavedSearch(1, 4, "Kalamaja", null, 850.5m, null, 2,
