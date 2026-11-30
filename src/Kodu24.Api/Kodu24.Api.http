@@ -1,27 +1,94 @@
-@Kodu24.Api_HostAddress = http://localhost:5134
+# Kodu24 API näidispäringud
+#
+# 1. Käivita API:  dotnet run --project src/Kodu24.Api
+# 2. Saada päringud järjest ülevalt alla ("Send request"). Järjekord on oluline: hilisemad päringud
+#    kasutavad varasemate vastuseid (token, loodud kuulutuse ID).
+# 3. Noole järel (->) on oodatav olekukood. 4xx koodid on meelega: need näitavad, et API kontrollib.
+#
+# Fail töötab ka tühja andmebaasiga ja koristab enda järelt (10. osa). Alles jäävad ainult
+# uus testkasutaja ja kustutatuks märgitud kuulutus, sest neid API jäädavalt ei kustuta.
+# Testkontode parool on Parool123! (ainult arenduses).
 
-### Kõik linnaosad
-GET {{Kodu24.Api_HostAddress}}/api/districts
-Accept: application/json
+@host = http://localhost:5134
 
-### Tundmatu tee -> 404 ProblemDetails
-GET {{Kodu24.Api_HostAddress}}/api/olematu
+# ==================== 1. Avalikud päringud ====================
 
-### Registreerimine
-POST {{Kodu24.Api_HostAddress}}/api/auth/register
+### Linnaosad -> 200
+GET {{host}}/api/districts
+
+### Linnaosade keskmine hind ja €/m² -> 200
+GET {{host}}/api/districts/stats
+
+### Kuulutused, uuemad ees -> 200
+GET {{host}}/api/listings
+
+### Otsing filtritega: 2 tuba, 400–900 €, odavamad ees -> 200
+GET {{host}}/api/listings?minPrice=400&maxPrice=900&rooms=2&sort=price_asc
+
+### Otsing linnaosa ja otsingusõnaga, teine lehekülg -> 200
+GET {{host}}/api/listings?district=2&q=korter&page=2&pageSize=5
+
+### Üks kuulutus -> 200
+GET {{host}}/api/listings/1
+
+### Vigane otsing: min > max -> 400
+GET {{host}}/api/listings?minPrice=900&maxPrice=400
+
+### Kuulutust ei ole -> 404
+GET {{host}}/api/listings/999999
+
+### Tundmatu tee: ka see viga on ProblemDetails -> 404
+GET {{host}}/api/olematu
+
+# ==================== 2. Kasutajad ja sisselogimine ====================
+
+### Registreerimine (iga kord uus e-post) -> 201
+# @name newUser
+POST {{host}}/api/auth/register
 Content-Type: application/json
 
 {
-  "email": "uus.kasutaja@kodu24.ee",
+  "email": "test{{$timestamp}}@kodu24.ee",
   "password": "Parool123!",
   "fullName": "Kati Karu",
   "phone": "+3725551234",
   "role": "Seeker"
 }
 
-### Sisselogimine (testkonto)
-# @name login
-POST {{Kodu24.Api_HostAddress}}/api/auth/login
+### E-post on juba kasutusel -> 409
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "liis@kodu24.ee",
+  "password": "Parool123!",
+  "fullName": "Teine Liis",
+  "role": "Seeker"
+}
+
+### Ise adminiks registreerida ei saa -> 400
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "haker@kodu24.ee",
+  "password": "Parool123!",
+  "fullName": "Haker",
+  "role": "Admin"
+}
+
+### Vale parool -> 401
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "liis@kodu24.ee",
+  "password": "vale-parool"
+}
+
+### Üürija Liis logib sisse -> 200
+# @name seeker
+POST {{host}}/api/auth/login
 Content-Type: application/json
 
 {
@@ -29,13 +96,9 @@ Content-Type: application/json
   "password": "Parool123!"
 }
 
-### Sisselogitud kasutaja (token eelmisest päringust)
-GET {{Kodu24.Api_HostAddress}}/api/auth/me
-Authorization: Bearer {{login.response.body.$.token}}
-
-### Üürileandja sisselogimine
+### Üürileandja Mari logib sisse -> 200
 # @name landlord
-POST {{Kodu24.Api_HostAddress}}/api/auth/login
+POST {{host}}/api/auth/login
 Content-Type: application/json
 
 {
@@ -43,33 +106,102 @@ Content-Type: application/json
   "password": "Parool123!"
 }
 
-### Kuulutuste otsing (uuemad ees, 12 leheküljel)
-GET {{Kodu24.Api_HostAddress}}/api/listings
+### Üürileandja Jaan logib sisse -> 200
+# @name otherLandlord
+POST {{host}}/api/auth/login
+Content-Type: application/json
 
-### Otsing filtritega: 2 tuba, 400–900 €, odavamad ees
-GET {{Kodu24.Api_HostAddress}}/api/listings?minPrice=400&maxPrice=900&rooms=2&sort=price_asc
+{
+  "email": "jaan@kodu24.ee",
+  "password": "Parool123!"
+}
 
-### Otsing linnaosa ja otsingusõnaga, teine lehekülg
-GET {{Kodu24.Api_HostAddress}}/api/listings?district=2&q=korter&page=2&pageSize=5
+### Admin logib sisse -> 200
+# @name admin
+POST {{host}}/api/auth/login
+Content-Type: application/json
 
-### Vigane päring: min > max -> 400
-GET {{Kodu24.Api_HostAddress}}/api/listings?minPrice=900&maxPrice=400
+{
+  "email": "admin@kodu24.ee",
+  "password": "Parool123!"
+}
 
-### Üks kuulutus
-GET {{Kodu24.Api_HostAddress}}/api/listings/1
+### Taustateenuse konto logib sisse -> 200
+# @name service
+POST {{host}}/api/auth/login
+Content-Type: application/json
 
-### Minu kuulutused (üürileandja)
-GET {{Kodu24.Api_HostAddress}}/api/listings/mine
-Authorization: Bearer {{landlord.response.body.$.token}}
+{
+  "email": "service@kodu24.ee",
+  "password": "Parool123!"
+}
 
-### Kuulutuse lisamine
+### Kes ma olen -> 200
+GET {{host}}/api/auth/me
+Authorization: Bearer {{seeker.response.body.$.token}}
+
+### Ilma tokenita -> 401
+GET {{host}}/api/auth/me
+
+# ==================== 3. Salvestatud otsingud (üürija) ====================
+
+### Otsingu salvestamine: kahetoaline Kalamajas kuni 800 € -> 201
+# @name savedSearch
+POST {{host}}/api/saved-searches
+Authorization: Bearer {{seeker.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "name": "Kahetoaline Kalamajas",
+  "maxPrice": 800,
+  "rooms": 2,
+  "districtId": 2
+}
+
+### Minu salvestatud otsingud -> 200
+GET {{host}}/api/saved-searches
+Authorization: Bearer {{seeker.response.body.$.token}}
+
+### Üks salvestatud otsing -> 200
+GET {{host}}/api/saved-searches/{{savedSearch.response.body.$.id}}
+Authorization: Bearer {{seeker.response.body.$.token}}
+
+### Võõrast otsingut näha ei saa (uus kasutaja küsib Liisi otsingut) -> 403
+GET {{host}}/api/saved-searches/{{savedSearch.response.body.$.id}}
+Authorization: Bearer {{newUser.response.body.$.token}}
+
+### Otsingu muutmine (puuduv filter = ükskõik) -> 200
+PUT {{host}}/api/saved-searches/{{savedSearch.response.body.$.id}}
+Authorization: Bearer {{seeker.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "name": "Kalamaja, kuni 900 €",
+  "maxPrice": 900,
+  "districtId": 2
+}
+
+### Vigane otsing: min > max -> 400
+POST {{host}}/api/saved-searches
+Authorization: Bearer {{seeker.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "name": "Vigane",
+  "minPrice": 900,
+  "maxPrice": 500
+}
+
+# ==================== 4. Kuulutused (üürileandja) ====================
+
+### Kuulutuse lisamine -> 201
 # @name created
-POST {{Kodu24.Api_HostAddress}}/api/listings
+POST {{host}}/api/listings
 Authorization: Bearer {{landlord.response.body.$.token}}
 Content-Type: application/json
 
 {
-  "title": "Valoisa kahetoaline Kalamajas",
+  "title": "Valgusküllane kahetoaline Kalamajas",
   "address": "Kotzebue 12-4",
   "districtId": 2,
   "price": 720,
@@ -80,59 +212,80 @@ Content-Type: application/json
   "longitude": 24.7339
 }
 
-### Kuulutuse muutmine
-PUT {{Kodu24.Api_HostAddress}}/api/listings/{{created.response.body.$.id}}
+### Kuulutuse muutmine: hind alla -> 200
+PUT {{host}}/api/listings/{{created.response.body.$.id}}
 Authorization: Bearer {{landlord.response.body.$.token}}
 Content-Type: application/json
 
 {
-  "title": "Valoisa kahetoaline Kalamajas (hind alla)",
+  "title": "Valgusküllane kahetoaline Kalamajas (hind alla)",
   "address": "Kotzebue 12-4",
   "districtId": 2,
   "price": 690,
+  "rooms": 2,
+  "areaM2": 52.5,
+  "description": "Renoveeritud korter, rõdu hoovi poole.",
+  "latitude": 59.4442,
+  "longitude": 24.7339
+}
+
+### Minu kuulutused -> 200
+GET {{host}}/api/listings/mine
+Authorization: Bearer {{landlord.response.body.$.token}}
+
+### Tühi kuulutus: vead väljade kaupa -> 400
+POST {{host}}/api/listings
+Authorization: Bearer {{landlord.response.body.$.token}}
+Content-Type: application/json
+
+{}
+
+### Üürija ei saa kuulutust lisada -> 403
+POST {{host}}/api/listings
+Authorization: Bearer {{seeker.response.body.$.token}}
+Content-Type: application/json
+
+{}
+
+### Võõrast kuulutust muuta ei saa (Jaan muudab Mari kuulutust) -> 403
+PUT {{host}}/api/listings/{{created.response.body.$.id}}
+Authorization: Bearer {{otherLandlord.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "title": "Jaani pealkiri",
+  "address": "Kotzebue 12-4",
+  "districtId": 2,
+  "price": 1,
   "rooms": 2,
   "areaM2": 52.5,
   "latitude": 59.4442,
   "longitude": 24.7339
 }
 
-### Kuulutuse kustutamine
-DELETE {{Kodu24.Api_HostAddress}}/api/listings/{{created.response.body.$.id}}
+# ==================== 5. Pildid (üürileandja) ====================
+
+### Pildi üleslaadimine (multipart/form-data) -> 201
+# Päris faili asemel on siin ainult WebP faili algus tekstina, sest kõik redaktorid ei oska faili lisada.
+# API kontrollib faili sisu algust, mitte nime. Päris pilti on lihtsaim üles laadida Swaggeris või veebis.
+# @name images
+POST {{host}}/api/listings/{{created.response.body.$.id}}/images
+Authorization: Bearer {{landlord.response.body.$.token}}
+Content-Type: multipart/form-data; boundary=kodu24
+
+--kodu24
+Content-Disposition: form-data; name="files"; filename="pilt.webp"
+Content-Type: image/webp
+
+RIFF0000WEBP-naidispilt
+--kodu24--
+
+### Põhipildi valimine -> 204
+PUT {{host}}/api/listings/{{created.response.body.$.id}}/images/{{images.response.body.$[0].id}}/primary
 Authorization: Bearer {{landlord.response.body.$.token}}
 
-###
-
-### Päringu saatmine üürileandjale (üürija Liis, kuulutus 1 on Mari oma)
-# @name inquiry
-POST {{Kodu24.Api_HostAddress}}/api/listings/1/inquiries
-Authorization: Bearer {{login.response.body.$.token}}
-Content-Type: application/json
-
-{
-  "message": "Tere! Kas korter on veel vaba ja millal saaks seda vaatama tulla?"
-}
-
-### Liiga lühike sõnum -> 400
-POST {{Kodu24.Api_HostAddress}}/api/listings/1/inquiries
-Authorization: Bearer {{login.response.body.$.token}}
-Content-Type: application/json
-
-{
-  "message": "Tere"
-}
-
-### Üürileandja saabunud päringud
-GET {{Kodu24.Api_HostAddress}}/api/inquiries
-Authorization: Bearer {{landlord.response.body.$.token}}
-
-### Päringu märkimine loetuks
-PATCH {{Kodu24.Api_HostAddress}}/api/inquiries/{{inquiry.response.body.$.id}}/read
-Authorization: Bearer {{landlord.response.body.$.token}}
-
-###
-
-### Piltide üleslaadimine (multipart/form-data). Asenda failitee oma pildiga (JPEG, PNG või WebP).
-POST {{Kodu24.Api_HostAddress}}/api/listings/1/images
+### Tekstifail, mis väidab end olevat pilt -> 400
+POST {{host}}/api/listings/{{created.response.body.$.id}}/images
 Authorization: Bearer {{landlord.response.body.$.token}}
 Content-Type: multipart/form-data; boundary=kodu24
 
@@ -140,109 +293,160 @@ Content-Type: multipart/form-data; boundary=kodu24
 Content-Disposition: form-data; name="files"; filename="pilt.jpg"
 Content-Type: image/jpeg
 
-< C:/Users/Public/Pictures/pilt.jpg
+See ei ole pilt.
 --kodu24--
 
-### Põhipildi muutmine
-PUT {{Kodu24.Api_HostAddress}}/api/listings/1/images/1/primary
+### Pildi kustutamine -> 204
+DELETE {{host}}/api/listings/{{created.response.body.$.id}}/images/{{images.response.body.$[0].id}}
 Authorization: Bearer {{landlord.response.body.$.token}}
 
-### Pildi kustutamine
-DELETE {{Kodu24.Api_HostAddress}}/api/listings/1/images/1
-Authorization: Bearer {{landlord.response.body.$.token}}
+# ==================== 6. Lemmikud (üürija) ====================
 
-###
+### Lemmikuks lisamine -> 201
+POST {{host}}/api/favorites/{{created.response.body.$.id}}
+Authorization: Bearer {{seeker.response.body.$.token}}
 
-### Lemmikuks lisamine (üürija Liis). Teist korda -> 200, mitte duplikaat.
-POST {{Kodu24.Api_HostAddress}}/api/favorites/1
-Authorization: Bearer {{login.response.body.$.token}}
+### Teist korda lisamine ei tekita duplikaati -> 200
+POST {{host}}/api/favorites/{{created.response.body.$.id}}
+Authorization: Bearer {{seeker.response.body.$.token}}
 
-### Minu lemmikud
-GET {{Kodu24.Api_HostAddress}}/api/favorites
-Authorization: Bearer {{login.response.body.$.token}}
+### Minu lemmikud -> 200
+GET {{host}}/api/favorites
+Authorization: Bearer {{seeker.response.body.$.token}}
 
-### Lemmikute kuulutuste ID-d
-GET {{Kodu24.Api_HostAddress}}/api/favorites/ids
-Authorization: Bearer {{login.response.body.$.token}}
-
-### Lemmikutest eemaldamine
-DELETE {{Kodu24.Api_HostAddress}}/api/favorites/1
-Authorization: Bearer {{login.response.body.$.token}}
+### Lemmikute kuulutuste ID-d -> 200
+GET {{host}}/api/favorites/ids
+Authorization: Bearer {{seeker.response.body.$.token}}
 
 ### Üürileandja ei saa lemmikuid lisada -> 403
-POST {{Kodu24.Api_HostAddress}}/api/favorites/1
+POST {{host}}/api/favorites/{{created.response.body.$.id}}
 Authorization: Bearer {{landlord.response.body.$.token}}
 
-###
+### Lemmikutest eemaldamine -> 204
+DELETE {{host}}/api/favorites/{{created.response.body.$.id}}
+Authorization: Bearer {{seeker.response.body.$.token}}
 
-### Linnaosade keskmine hind ja €/m² (avalik)
-GET {{Kodu24.Api_HostAddress}}/api/districts/stats
+### Seda enam lemmikutes ei ole -> 404
+DELETE {{host}}/api/favorites/{{created.response.body.$.id}}
+Authorization: Bearer {{seeker.response.body.$.token}}
 
-### Otsingu salvestamine (üürija Liis): kahetoaline Kalamajas kuni 800 €
-# @name savedSearch
-POST {{Kodu24.Api_HostAddress}}/api/saved-searches
-Authorization: Bearer {{login.response.body.$.token}}
+# ==================== 7. Päringud üürileandjale ====================
+# Reaalajas teade (WebSocket): .http fail seda ei toeta, aga proovida saab brauseri konsoolis
+# enne järgmise päringu saatmist (Mari token on tema sisselogimise vastuses):
+#   const ws = new WebSocket("ws://localhost:5134/ws/inquiries?access_token=TOKEN")
+#   ws.onmessage = (e) => console.log(JSON.parse(e.data))   // { type: "InquiryReceived", data: {...} }
+
+### Päringu saatmine (Liis -> Mari) -> 201
+# @name inquiry
+POST {{host}}/api/listings/{{created.response.body.$.id}}/inquiries
+Authorization: Bearer {{seeker.response.body.$.token}}
 Content-Type: application/json
 
 {
-  "name": "Kahetoaline Kalamajas",
-  "maxPrice": 800,
-  "rooms": 2,
-  "districtId": 2
+  "message": "Tere! Kas korter on veel vaba ja millal saaks seda vaatama tulla?"
 }
 
-### Minu salvestatud otsingud
-GET {{Kodu24.Api_HostAddress}}/api/saved-searches
-Authorization: Bearer {{login.response.body.$.token}}
-
-### Otsingu muutmine (filter puudub = ükskõik)
-PUT {{Kodu24.Api_HostAddress}}/api/saved-searches/{{savedSearch.response.body.$.id}}
-Authorization: Bearer {{login.response.body.$.token}}
+### Liiga lühike sõnum -> 400
+POST {{host}}/api/listings/{{created.response.body.$.id}}/inquiries
+Authorization: Bearer {{seeker.response.body.$.token}}
 Content-Type: application/json
 
 {
-  "name": "Kalamaja, kuni 900 €",
-  "maxPrice": 900,
-  "districtId": 2
+  "message": "Tere"
 }
 
-### Vigane otsing: min > max -> 400
-POST {{Kodu24.Api_HostAddress}}/api/saved-searches
-Authorization: Bearer {{login.response.body.$.token}}
+### Üürileandja saabunud päringud -> 200
+GET {{host}}/api/inquiries
+Authorization: Bearer {{landlord.response.body.$.token}}
+
+### Üks päring -> 200
+GET {{host}}/api/inquiries/{{inquiry.response.body.$.id}}
+Authorization: Bearer {{seeker.response.body.$.token}}
+
+### Võõrast päringut lugeda ei saa (Jaan loeb Marile saadetud päringut) -> 403
+GET {{host}}/api/inquiries/{{inquiry.response.body.$.id}}
+Authorization: Bearer {{otherLandlord.response.body.$.token}}
+
+### Päringu märkimine loetuks -> 204
+PATCH {{host}}/api/inquiries/{{inquiry.response.body.$.id}}/read
+Authorization: Bearer {{landlord.response.body.$.token}}
+
+# ==================== 8. Taustateenus ja teavitused ====================
+# Samad päringud samas järjekorras, mida Kodu24.Worker teeb kord tunnis.
+
+### Aegunud kuulutuste kustutamine -> 200
+POST {{host}}/api/listings/expire
+Authorization: Bearer {{service.response.body.$.token}}
+
+### Kõigi kasutajate salvestatud otsingud -> 200
+GET {{host}}/api/saved-searches
+Authorization: Bearer {{service.response.body.$.token}}
+
+### Uued kuulutused pärast otsingu viimast teavitust -> 200
+GET {{host}}/api/listings?maxPrice=900&district=2&createdAfter={{savedSearch.response.body.$.lastNotifiedAt}}&sort=oldest
+
+### Teavituse loomine -> 200
+POST {{host}}/api/notifications
+Authorization: Bearer {{service.response.body.$.token}}
 Content-Type: application/json
 
 {
-  "name": "Vigane",
-  "minPrice": 900,
-  "maxPrice": 500
+  "savedSearchId": {{savedSearch.response.body.$.id}},
+  "listingIds": [{{created.response.body.$.id}}]
 }
 
-### Otsingu kustutamine
-DELETE {{Kodu24.Api_HostAddress}}/api/saved-searches/{{savedSearch.response.body.$.id}}
-Authorization: Bearer {{login.response.body.$.token}}
-
-###
-
-### Haldus (admin): ülevaade
-# @name admin
-POST {{Kodu24.Api_HostAddress}}/api/auth/login
+### Sama teavitus teist korda: duplikaati ei teki (skippedCount 1) -> 200
+POST {{host}}/api/notifications
+Authorization: Bearer {{service.response.body.$.token}}
 Content-Type: application/json
 
 {
-  "email": "admin@kodu24.ee",
-  "password": "Parool123!"
+  "savedSearchId": {{savedSearch.response.body.$.id}},
+  "listingIds": [{{created.response.body.$.id}}]
 }
 
-### Portaali ülevaade
-GET {{Kodu24.Api_HostAddress}}/api/admin/stats
+### Otsingu kursori edasiliigutamine -> 204
+PATCH {{host}}/api/saved-searches/{{savedSearch.response.body.$.id}}/notified
+Authorization: Bearer {{service.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "notifiedAt": "{{created.response.body.$.createdAt}}"
+}
+
+### Kasutaja ei saa taustateenuse päringuid teha -> 403
+POST {{host}}/api/listings/expire
+Authorization: Bearer {{seeker.response.body.$.token}}
+
+### Minu teavitused (üürija) -> 200
+# @name notifications
+GET {{host}}/api/notifications
+Authorization: Bearer {{seeker.response.body.$.token}}
+
+### Teavituse märkimine loetuks -> 204
+PATCH {{host}}/api/notifications/{{notifications.response.body.$[0].id}}/read
+Authorization: Bearer {{seeker.response.body.$.token}}
+
+# ==================== 9. Haldus (admin) ====================
+
+### Portaali ülevaade -> 200
+GET {{host}}/api/admin/stats
 Authorization: Bearer {{admin.response.body.$.token}}
 
-### Kasutajad (filter rolli järgi)
-GET {{Kodu24.Api_HostAddress}}/api/admin/users?role=Landlord
+### Üürileandja ei pääse haldusesse -> 403
+GET {{host}}/api/admin/stats
+Authorization: Bearer {{landlord.response.body.$.token}}
+
+### Kasutajad rolli järgi -> 200
+GET {{host}}/api/admin/users?role=Landlord
 Authorization: Bearer {{admin.response.body.$.token}}
 
-### Kasutaja rolli muutmine
-PATCH {{Kodu24.Api_HostAddress}}/api/admin/users/5/role
+### Kasutajate otsing -> 200
+GET {{host}}/api/admin/users?q=liis
+Authorization: Bearer {{admin.response.body.$.token}}
+
+### Uus testkasutaja üürileandjaks -> 200
+PATCH {{host}}/api/admin/users/{{newUser.response.body.$.user.id}}/role
 Authorization: Bearer {{admin.response.body.$.token}}
 Content-Type: application/json
 
@@ -250,68 +454,49 @@ Content-Type: application/json
   "role": "Landlord"
 }
 
-### Kustutatud kuulutused
-GET {{Kodu24.Api_HostAddress}}/api/admin/listings?status=deleted
+### Testkasutaja tagasi üürijaks -> 200
+PATCH {{host}}/api/admin/users/{{newUser.response.body.$.user.id}}/role
+Authorization: Bearer {{admin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "role": "Seeker"
+}
+
+### Enda rolli muuta ei saa -> 400
+PATCH {{host}}/api/admin/users/{{admin.response.body.$.user.id}}/role
+Authorization: Bearer {{admin.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "role": "Seeker"
+}
+
+### Kustutamata kuulutust taastada ei saa -> 409
+POST {{host}}/api/admin/listings/{{created.response.body.$.id}}/restore
 Authorization: Bearer {{admin.response.body.$.token}}
 
-### Kuulutuse taastamine
-POST {{Kodu24.Api_HostAddress}}/api/admin/listings/15/restore
+### Kuulutuse kustutamine (omanik) -> 204
+DELETE {{host}}/api/listings/{{created.response.body.$.id}}
+Authorization: Bearer {{landlord.response.body.$.token}}
+
+### Kustutatud kuulutust avalikult ei näe -> 404
+GET {{host}}/api/listings/{{created.response.body.$.id}}
+
+### Admin näeb kustutatud kuulutusi -> 200
+GET {{host}}/api/admin/listings?status=deleted
 Authorization: Bearer {{admin.response.body.$.token}}
 
-###
+### Kuulutuse taastamine -> 200
+POST {{host}}/api/admin/listings/{{created.response.body.$.id}}/restore
+Authorization: Bearer {{admin.response.body.$.token}}
 
-### Taustateenuse sisselogimine (Service-konto)
-# @name service
-POST {{Kodu24.Api_HostAddress}}/api/auth/login
-Content-Type: application/json
+# ==================== 10. Koristamine ====================
 
-{
-  "email": "service@kodu24.ee",
-  "password": "Parool123!"
-}
+### Otsingu kustutamine (koos teavitustega) -> 204
+DELETE {{host}}/api/saved-searches/{{savedSearch.response.body.$.id}}
+Authorization: Bearer {{seeker.response.body.$.token}}
 
-### 1. Aegunud kuulutuste kustutamine
-POST {{Kodu24.Api_HostAddress}}/api/listings/expire
-Authorization: Bearer {{service.response.body.$.token}}
-
-### 2. Kõik salvestatud otsingud (taustateenus näeb kõiki)
-GET {{Kodu24.Api_HostAddress}}/api/saved-searches
-Authorization: Bearer {{service.response.body.$.token}}
-
-### 3. Uued kuulutused otsingu kohta (createdAfter = lastNotifiedAt)
-GET {{Kodu24.Api_HostAddress}}/api/listings?maxPrice=800&rooms=2&district=2&createdAfter=2026-11-01T00:00:00Z&sort=oldest
-
-### 4a. Teavituste loomine (korduv päring ei tekita duplikaate)
-POST {{Kodu24.Api_HostAddress}}/api/notifications
-Authorization: Bearer {{service.response.body.$.token}}
-Content-Type: application/json
-
-{
-  "savedSearchId": 1,
-  "listingIds": [3, 5]
-}
-
-### 4b. Otsingu kursori edasiliigutamine (viimase teavitatud kuulutuse loomise aeg)
-PATCH {{Kodu24.Api_HostAddress}}/api/saved-searches/1/notified
-Authorization: Bearer {{service.response.body.$.token}}
-Content-Type: application/json
-
-{
-  "notifiedAt": "2026-11-20T10:00:00Z"
-}
-
-### Minu teavitused (üürija)
-GET {{Kodu24.Api_HostAddress}}/api/notifications
-Authorization: Bearer {{login.response.body.$.token}}
-
-### Teavituse märkimine loetuks
-PATCH {{Kodu24.Api_HostAddress}}/api/notifications/1/read
-Authorization: Bearer {{login.response.body.$.token}}
-
-###
-
-### Reaalajas päringuteated: WebSocket (.http fail seda ei toeta, proovi brauseri konsoolis):
-# const ws = new WebSocket("ws://localhost:5134/ws/inquiries?access_token=<üürileandja token>")
-# ws.onmessage = (e) => console.log(JSON.parse(e.data))   // { type: "InquiryReceived", data: { ...päring } }
-
-###
+### Näidiskuulutuse kustutamine -> 204
+DELETE {{host}}/api/listings/{{created.response.body.$.id}}
+Authorization: Bearer {{landlord.response.body.$.token}}

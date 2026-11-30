@@ -1,0 +1,2 @@
+# multipart/form-data päringu read peavad lõppema CRLF-iga, muidu API ei saa pildi üleslaadimisest aru.
+*.http text eol=crlf

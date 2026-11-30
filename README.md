@@ -147,7 +147,8 @@ dotnet user-secrets set "Jwt:Key" "<at least 32 random characters>" --project sr
 
 The full, documented API with request examples is in **Swagger** (`/swagger`, use the **Authorize** button with a
 token from `POST /api/auth/login`). Ready-made requests are in [`src/Kodu24.Api/Kodu24.Api.http`](src/Kodu24.Api/Kodu24.Api.http)
-(VS Code REST Client / Visual Studio / Rider).
+(Visual Studio 2022 17.12+ or the VS Code REST Client extension). Start the API and send the requests from top to
+bottom: later requests use tokens and IDs from earlier responses. Each title shows the expected status code.
 
 | Area | Endpoints |
 |---|---|
