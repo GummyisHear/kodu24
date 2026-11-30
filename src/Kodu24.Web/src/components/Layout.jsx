@@ -1,4 +1,4 @@
-import { Outlet, useLocation } from 'react-router'
+import { Outlet, useLocation, useMatch } from 'react-router'
 import ErrorBoundary from './ErrorBoundary.jsx'
 import Footer from './Footer.jsx'
 import Header from './Header.jsx'
@@ -7,6 +7,7 @@ import InquiryToast from './InquiryToast.jsx'
 /** Kõigi lehtede ühine raam: päis, sisu ja jalus. */
 export default function Layout() {
   const { pathname } = useLocation()
+  const onInquiriesPage = useMatch('/inquiries')
   return (
     <div className="app">
       <Header />
@@ -16,7 +17,7 @@ export default function Layout() {
         </ErrorBoundary>
       </main>
       <Footer />
-      <InquiryToast />
+      {!onInquiriesPage && <InquiryToast />}
     </div>
   )
 }
