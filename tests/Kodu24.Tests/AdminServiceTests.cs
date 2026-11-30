@@ -83,6 +83,13 @@ public class AdminServiceTests
     }
 
     [Fact]
+    public async Task ChangeRoleAsync_MissingUser_ThrowsNotFound()
+    {
+        await Assert.ThrowsAsync<NotFoundException>(() =>
+            CreateService().ChangeRoleAsync(99, new ChangeRoleRequestDto { Role = "Seeker" }, Admin));
+    }
+
+    [Fact]
     public async Task RestoreListingAsync_ExpiredListing_IsExtendedSoWorkerDoesNotDeleteItAgain()
     {
         var listing = DeletedListing(expiresAt: Now.UtcDateTime.AddDays(-2));

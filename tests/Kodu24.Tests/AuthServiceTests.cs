@@ -69,6 +69,26 @@ public class AuthServiceTests
     }
 
     [Fact]
+    public async Task LoginAsync_CorrectPassword_ReturnsTokenForThatUser()
+    {
+        var user = new User
+        {
+            Id = 4,
+            Email = "liis@kodu24.ee",
+            FullName = "Liis Mägi",
+            Role = UserRole.Seeker,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("Parool123!"),
+        };
+        _users.Setup(u => u.GetByEmailAsync("liis@kodu24.ee")).ReturnsAsync(user);
+
+        var result = await CreateService().LoginAsync(new LoginRequestDto { Email = "liis@kodu24.ee", Password = "Parool123!" });
+
+        Assert.Equal("test-token", result.Token);
+        Assert.Equal(4, result.User.Id);
+        _tokens.Verify(t => t.CreateToken(user), Times.Once);
+    }
+
+    [Fact]
     public async Task LoginAsync_UnknownEmail_ThrowsUnauthorized()
     {
         await Assert.ThrowsAsync<UnauthorizedException>(() =>
