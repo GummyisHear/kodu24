@@ -29,7 +29,8 @@ public class InquiryServiceTests
         return new InquiryService(_inquiries.Object, _listings.Object, _notifier.Object, time.Object, NullLogger<InquiryService>.Instance);
     }
 
-    private static Listing ListingOf(int landlordId) => new() { Id = 10, LandlordId = landlordId, Title = "Kahetoaline" };
+    private static Listing ListingOf(int landlordId) =>
+        new() { Id = 10, LandlordId = landlordId, Title = "Kahetoaline", ExpiresAt = Now.UtcDateTime.AddDays(10) };
 
     private static Inquiry InquiryFor(Listing listing) => new()
     {
@@ -90,6 +91,22 @@ public class InquiryServiceTests
     public async Task CreateAsync_MissingListing_ThrowsNotFoundAndSavesNothing()
     {
         await Assert.ThrowsAsync<NotFoundException>(() => CreateService().CreateAsync(99, Request(), Seeker));
+
+        _inquiries.Verify(i => i.AddAsync(It.IsAny<Inquiry>()), Times.Never);
+        _notifier.Verify(n => n.InquiryReceivedAsync(It.IsAny<int>(), It.IsAny<InquiryDto>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-5)]
+    public async Task CreateAsync_ExpiredListing_ThrowsNotFoundAndSavesNothing(int minutesLeft)
+    {
+        // Taustateenus pole kuulutust veel kustutatuks märkinud, aga päringut enam saata ei saa.
+        var listing = ListingOf(Landlord.Id);
+        listing.ExpiresAt = Now.UtcDateTime.AddMinutes(minutesLeft);
+        _listings.Setup(l => l.GetByIdAsync(10)).ReturnsAsync(listing);
+
+        await Assert.ThrowsAsync<NotFoundException>(() => CreateService().CreateAsync(10, Request(), Seeker));
 
         _inquiries.Verify(i => i.AddAsync(It.IsAny<Inquiry>()), Times.Never);
         _notifier.Verify(n => n.InquiryReceivedAsync(It.IsAny<int>(), It.IsAny<InquiryDto>()), Times.Never);

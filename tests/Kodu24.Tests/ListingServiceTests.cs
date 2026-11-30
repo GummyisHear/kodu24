@@ -139,7 +139,7 @@ public class ListingServiceTests
         var ex = await Assert.ThrowsAsync<ValidationFailedException>(() => CreateService().SearchAsync(query));
 
         Assert.True(ex.Errors.ContainsKey("MinPrice"));
-        _listings.Verify(l => l.SearchAsync(It.IsAny<ListingQueryDto>()), Times.Never);
+        _listings.Verify(l => l.SearchAsync(It.IsAny<ListingQueryDto>(), It.IsAny<DateTime>()), Times.Never);
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public class ListingServiceTests
         var listing = ExistingListing();
         listing.Price = 600;
         listing.AreaM2 = 50;
-        _listings.Setup(l => l.SearchAsync(It.IsAny<ListingQueryDto>())).ReturnsAsync((new List<Listing> { listing }, 25));
+        _listings.Setup(l => l.SearchAsync(It.IsAny<ListingQueryDto>(), Now.UtcDateTime)).ReturnsAsync((new List<Listing> { listing }, 25));
 
         var result = await CreateService().SearchAsync(new ListingQueryDto { Page = 2, PageSize = 10 });
 

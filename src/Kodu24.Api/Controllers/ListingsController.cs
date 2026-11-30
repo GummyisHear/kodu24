@@ -41,7 +41,7 @@ public class ListingsController : ControllerBase
     /// <summary>Tagastab ühe aktiivse kuulutuse koos piltide ja üürileandja kontaktiga.</summary>
     /// <param name="id">Kuulutuse ID.</param>
     /// <response code="200">Kuulutus.</response>
-    /// <response code="404">Kuulutust ei ole või see on kustutatud/aegunud.</response>
+    /// <response code="404">Kuulutust ei ole või see on kustutatud.</response>
     [HttpGet("{id:int}")]
     [ProducesResponseType<ListingDetailDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

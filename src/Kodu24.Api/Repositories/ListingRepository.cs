@@ -15,10 +15,11 @@ public class ListingRepository : Repository<Listing>, IListingRepository
            .Include(l => l.Images)
            .FirstOrDefaultAsync(l => l.Id == id);
 
-    public async Task<(List<Listing> Items, int TotalCount)> SearchAsync(ListingQueryDto q)
+    public async Task<(List<Listing> Items, int TotalCount)> SearchAsync(ListingQueryDto q, DateTime now)
     {
-        // Kustutatud kuulutused jäävad globaalse päringufiltri tõttu automaatselt välja.
-        var query = Set.AsNoTracking();
+        // Kustutatud kuulutused jäävad globaalse päringufiltri tõttu automaatselt välja. Aegumist kontrollitakse
+        // eraldi, sest taustateenus märgib aegunud kuulutused kustutatuks alles oma järgmisel käivitusel.
+        var query = Set.AsNoTracking().Where(l => l.ExpiresAt > now);
 
         if (!string.IsNullOrWhiteSpace(q.Search))
         {

@@ -67,6 +67,23 @@ public class ListingRepositorySearchTests : IDisposable
         Assert.Empty(await _repo.GetByLandlordAsync(landlordId + 100));
     }
 
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(0, false)] // täpselt aegumise hetkel enam ei kehti
+    [InlineData(-1, false)]
+    public async Task SearchAsync_HidesExpiredListing_EvenIfWorkerHasNotDeletedItYet(int minutesLeft, bool expectedVisible)
+    {
+        var listing = Listing(_db.Users.Single(), _kesklinn, "Aeguv kuulutus", 600, 2, 45, daysAgo: 30);
+        listing.ExpiresAt = Now.AddMinutes(minutesLeft);
+        _db.Add(listing);
+        _db.SaveChanges();
+
+        var (items, total) = await _repo.SearchAsync(new ListingQueryDto(), Now);
+
+        Assert.Equal(expectedVisible, items.Any(l => l.Title == "Aeguv kuulutus"));
+        Assert.Equal(expectedVisible ? 5 : 4, total);
+    }
+
     [Fact]
     public async Task DatesAreReadBackAsUtc()
     {
@@ -106,12 +123,12 @@ public class ListingRepositorySearchTests : IDisposable
     }
 
     private async Task<List<string>> Titles(ListingQueryDto query) =>
-        (await _repo.SearchAsync(query)).Items.Select(l => l.Title).ToList();
+        (await _repo.SearchAsync(query, Now)).Items.Select(l => l.Title).ToList();
 
     [Fact]
     public async Task Search_NoFilters_ReturnsActiveNewestFirst()
     {
-        var (items, total) = await _repo.SearchAsync(new ListingQueryDto());
+        var (items, total) = await _repo.SearchAsync(new ListingQueryDto(), Now);
 
         Assert.Equal(4, total);
         Assert.Equal(new[] { "Kahetoaline Rõduga", "Valgusküllane kolmetoaline", "Stuudio kesklinnas", "Odav kahetoaline" },
@@ -160,7 +177,7 @@ public class ListingRepositorySearchTests : IDisposable
     [Fact]
     public async Task Search_Paging_ReturnsRequestedPageAndFullTotal()
     {
-        var (items, total) = await _repo.SearchAsync(new ListingQueryDto { Page = 2, PageSize = 3 });
+        var (items, total) = await _repo.SearchAsync(new ListingQueryDto { Page = 2, PageSize = 3 }, Now);
 
         Assert.Equal(4, total);
         Assert.Equal(new[] { "Odav kahetoaline" }, items.Select(l => l.Title));

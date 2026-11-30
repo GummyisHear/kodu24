@@ -32,9 +32,14 @@ public class InquiryService : IInquiryService
 
     public async Task<InquiryDto> CreateAsync(int listingId, InquiryRequestDto request, CurrentUser user)
     {
-        // Kustutatud ja aegunud kuulutused on päringufiltriga peidetud → 404.
+        // Kustutatud kuulutused on päringufiltriga peidetud → 404.
         var listing = await _listings.GetByIdAsync(listingId)
                       ?? throw new NotFoundException($"Kuulutust {listingId} ei leitud.");
+
+        // Aegunud kuulutust peidab filter alles siis, kui taustateenus on selle kustutatuks märkinud.
+        var now = _time.GetUtcNow().UtcDateTime;
+        if (listing.ExpiresAt <= now)
+            throw new NotFoundException("Kuulutus on aegunud, päringut ei saa enam saata.");
 
         if (listing.LandlordId == user.Id)
             throw new ValidationFailedException(nameof(InquiryRequestDto.Message), "Enda kuulutusele ei saa päringut saata.");
@@ -44,7 +49,7 @@ public class InquiryService : IInquiryService
             ListingId = listing.Id,
             SeekerId = user.Id,
             Message = request.Message.Trim(),
-            CreatedAt = _time.GetUtcNow().UtcDateTime,
+            CreatedAt = now,
         };
 
         await _inquiries.AddAsync(inquiry);
