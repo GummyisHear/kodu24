@@ -35,7 +35,7 @@ public class ListingService : IListingService
             throw new ValidationFailedException(nameof(ListingQueryDto.MinPrice),
                 "Minimaalne hind ei saa olla suurem kui maksimaalne hind.");
 
-        var (items, total) = await _listings.SearchAsync(query);
+        var (items, total) = await _listings.SearchAsync(query, _time.GetUtcNow().UtcDateTime);
         return new PagedResultDto<ListingListItemDto>(
             items.Select(l => l.ToListItemDto()).ToList(),
             query.Page,

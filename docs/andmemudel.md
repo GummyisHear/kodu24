@@ -116,7 +116,7 @@ erDiagram
 
 ## Piirangud ja otsused
 - **Unikaalsus:** `Users.Email`, `Districts.Name` ja paar (`Favorites.UserId`, `Favorites.ListingId`) on unikaalsed.
-- **Soft delete:** kuulutust ei kustutata andmebaasist, vaid märgitakse `IsDeleted = true` ja `DeletedAt`. Aegunud kuulutused (`ExpiresAt` on möödas) märgib Worker API kaudu. EF Core päringufilter peidab kustutatud kuulutused vaikimisi.
+- **Soft delete:** kuulutust ei kustutata andmebaasist, vaid märgitakse `IsDeleted = true` ja `DeletedAt`. Aegunud kuulutused (`ExpiresAt` on möödas) märgib Worker API kaudu. EF Core päringufilter peidab kustutatud kuulutused vaikimisi. Otsing ja päringu saatmine kontrollivad lisaks `ExpiresAt` väärtust, nii et aegunud kuulutust ei leia ka siis, kui Worker pole veel käivitunud.
 - **Kaskaadkustutamine:** kuulutuse pildid, lemmikud ja päringud kustutatakse koos kuulutusega (kui kuulutus päriselt eemaldatakse). Kasutajate kustutamist piirame (Restrict), et ajalugu ei kaoks.
 - **Rahalised väärtused:** `Price` ja `AreaM2` on `decimal`. €/m² arvutatakse päringus (`Price / AreaM2`), seda ei salvestata.
 - **Koordinaadid:** `Latitude` ja `Longitude` on kaardi jaoks (hinne 5).
